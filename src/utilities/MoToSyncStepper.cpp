@@ -59,7 +59,7 @@ void MoToSyncStepper::setMaxSpeedSteps( uintxx_t speed10, uintxx_t rampLen ) {
 void MoToSyncStepper::_setStepData( long *absTarget, bool absValues  ) {
 	// first find the stepper that has to move the longest distance
 	long maxDistance = 0;
-	long minDistance = 0xFFFFFFFF;	// to check ratio to maxDistance - must be less than RATIOMAX ( 4000000 )
+	long minDistance = 0x7FFFFFFF;	// to check ratio to maxDistance - must be less than RATIOMAX ( 4000000 )
 	_masterSyncDataP = NULL; // There maybe no master if all distances are 0 or an error occured
 	stepperSyncData_t *tempP = _stepperChainP;		// start of chain -> pointer to first stepper
     uint8_t i;
@@ -78,7 +78,7 @@ void MoToSyncStepper::_setStepData( long *absTarget, bool absValues  ) {
 			maxDistance = abs(thisDistance);
 			_masterSyncDataP = tempP;
 		}
-		if ( minDistance > abs(thisDistance)  ) {
+		if ( abs(minDistance) > abs(thisDistance)  ) {
 			// new min
 			minDistance = abs(thisDistance);
 		}
@@ -88,7 +88,7 @@ void MoToSyncStepper::_setStepData( long *absTarget, bool absValues  ) {
 	tempP = _stepperChainP;		// start of chain -> pointer to first stepper
 	// check if ratio max-min isn't  too large
 	if ( maxDistance/minDistance <= RATIOMAX ) {
-		DB_PRINT("Ratio max(%ld) - min(%d) ok(%d)", maxDistance, minDistance, maxDistance/minDistance );
+		DB_PRINT("Ratio max(%ld) - min(%ld) ok(%ld)", maxDistance, minDistance, maxDistance/minDistance );
 		// its ok, set distance ratio to master
 		do {
 			// steptime ratio master -> slave
@@ -124,7 +124,7 @@ void MoToSyncStepper::_setStepData( long *absTarget, bool absValues  ) {
 	} else {
 		// Ratio max-min is too larege, error
 		// reset masterpointer because no movement is possible
-		DB_PRINT("Ratio max(%ld) - min(%d) too large(%d)", maxDistance, minDistance, maxDistance/minDistance );
+		DB_PRINT("Ratio max(%ld) - min(%ld) too large(%ld)", maxDistance, minDistance, maxDistance/minDistance );
 		_masterSyncDataP = NULL;
 	}
 }	
