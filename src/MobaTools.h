@@ -3,7 +3,7 @@
 /*
   MobaTools.h - a library for model makers - and others too ;-) 
   Author: Franz-Peter Müller, f-pm+gh@mailbox.org
-  Copyright (c) 2025 All rights reserved.
+  Copyright (c) 2026 All rights reserved.
 
   This library is free software; you can redistribute it and/or
   modify it under the terms of the GNU Lesser General Public
@@ -19,9 +19,11 @@
   License along with this library; if not, write to the Free Software
   Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
-  MobaTools V3.1.3
+  MobaTools V3.1.4
    
   History:
+  V3.1.4 12-2026
+  - bugfix MoToSyncStepper (issue#61) - An overflow accurred with high stepcounts
   V3.1.3 11-2026
   - bugfix in MoToStepper constructor. There were some uninitialized variables.
     This is essential, if the instance is created dynamically with 'new'.

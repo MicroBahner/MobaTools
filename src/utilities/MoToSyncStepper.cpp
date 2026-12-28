@@ -4,7 +4,7 @@
 // 
 // This software is part of the MobaTools library
 
-//#define debugPrint
+#define debugPrint
 #include <Arduino.h>
 #include <MobaTools.h>
 #ifndef ESP8266 // version not for ESP8266
@@ -59,7 +59,8 @@ void MoToSyncStepper::setMaxSpeedSteps( uintxx_t speed10, uintxx_t rampLen ) {
 void MoToSyncStepper::_setStepData( long *absTarget, bool absValues  ) {
 	// first find the stepper that has to move the longest distance
 	long maxDistance = 0;
-	_masterSyncDataP = NULL; // There maybe no master if all distances are 0
+	long minDistance = 0xFFFFFFFF;	// to check ratio to maxDistance - must be less than RATIOMAX ( 4000000 )
+	_masterSyncDataP = NULL; // There maybe no master if all distances are 0 or an error occured
 	stepperSyncData_t *tempP = _stepperChainP;		// start of chain -> pointer to first stepper
     uint8_t i;
 	long thisDistance;
@@ -77,43 +78,55 @@ void MoToSyncStepper::_setStepData( long *absTarget, bool absValues  ) {
 			maxDistance = abs(thisDistance);
 			_masterSyncDataP = tempP;
 		}
+		if ( minDistance > abs(thisDistance)  ) {
+			// new min
+			minDistance = abs(thisDistance);
+		}
 		tempP = tempP->nextSyncData;	// next stepper
        DB_PRINT("setTar: i=%d, maxD=%ld, thisD=%ld", i,maxDistance,thisDistance);
 	}
-	// set distance ratio to master
 	tempP = _stepperChainP;		// start of chain -> pointer to first stepper
-	//DB_PRINT("compute ratio to master");
-	do {
-		// steptime ratio master -> slave
-		if ( tempP->stepsToMove != 0 ) {
-			// stepper must move
-			tempP->ratioToMaster = (maxDistance * RATIOBASE) / abs(tempP->stepsToMove)  ;
-			//DB_PRINT( "Ratio=%ld", tempP->ratioToMaster );
-			if ( tempP == _masterSyncDataP) {
-				tempP->ratioToMaster = 0; // This is the master	
-				tempP->ratioCnt = 0; // This is the master	
-			} else {
-				tempP->ratioCnt = tempP->ratioToMaster / 2;
-			}
-		} else {
-			tempP->ratioToMaster = ULONG_MAX;
-			tempP->ratioCnt = ULONG_MAX;
-		}
-		tempP = tempP->nextSyncData;
-	} while ( tempP != _stepperChainP ); // Until first stepper reached again.
-	
-	#ifdef debugPrint
-		// Print syncdata of all steppers
-		i=0;
-		tempP = _stepperChainP;		// start of chain -> pointer to first stepper
-		DB_PRINT("Syncdata of steppers:");
+	// check if ratio max-min isn't  too large
+	if ( maxDistance/minDistance <= RATIOMAX ) {
+		DB_PRINT("Ratio max(%ld) - min(%d) ok(%d)", maxDistance, minDistance, maxDistance/minDistance );
+		// its ok, set distance ratio to master
 		do {
-			DB_PRINT("N0:%d, stepstoMove=%ld, ratio=%lu, ratioCnt=%lu", i,tempP->stepsToMove,tempP->ratioToMaster,tempP->ratioCnt); 
+			// steptime ratio master -> slave
+			if ( tempP->stepsToMove != 0 ) {
+				// stepper must move
+				tempP->ratioToMaster = (maxDistance * RATIOBASE) / abs(tempP->stepsToMove)  ;
+				DB_PRINT( "Ratio=%ld", tempP->ratioToMaster );
+				if ( tempP == _masterSyncDataP) {
+					tempP->ratioToMaster = 0; // This is the master	
+					tempP->ratioCnt = 0; // This is the master	
+				} else {
+					tempP->ratioCnt = tempP->ratioToMaster / 2;
+				}
+			} else {
+				tempP->ratioToMaster = ULONG_MAX;
+				tempP->ratioCnt = ULONG_MAX;
+			}
 			tempP = tempP->nextSyncData;
-			i++;
 		} while ( tempP != _stepperChainP ); // Until first stepper reached again.
-	
-	#endif
+		
+		#ifdef debugPrint
+			// Print syncdata of all steppers
+			i=0;
+			tempP = _stepperChainP;		// start of chain -> pointer to first stepper
+			DB_PRINT("Syncdata of steppers:");
+			do {
+				DB_PRINT("N0:%d, stepstoMove=%ld, ratio=%lu, ratioCnt=%lu", i,tempP->stepsToMove,tempP->ratioToMaster,tempP->ratioCnt); 
+				tempP = tempP->nextSyncData;
+				i++;
+			} while ( tempP != _stepperChainP ); // Until first stepper reached again.
+		
+		#endif
+	} else {
+		// Ratio max-min is too larege, error
+		// reset masterpointer because no movement is possible
+		DB_PRINT("Ratio max(%ld) - min(%d) too large(%d)", maxDistance, minDistance, maxDistance/minDistance );
+		_masterSyncDataP = NULL;
+	}
 }	
 
 bool MoToSyncStepper::move(long stepsToDo[]) {

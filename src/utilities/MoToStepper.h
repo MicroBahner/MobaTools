@@ -70,9 +70,11 @@ enum class rampStat:byte { INACTIVE, STOPPED, SPEED0, STOPPING, STARTING, CRUISI
 //				when a step has been executed.
 */
 
-#define RATIOBASE 1024UL	// Base of speed ratio between master and slaves. Because slave are always slower the master
+#define RATIOBASE 1024ULL	// Base of speed ratio between master and slaves. Because slave are always slower the master
 							// the ratio is always greater than RATIOBASE
 							// This should always be a power of 2, to speed up the division /RATIOBASE in the ISR
+#define RATIOMAX	4000000 // max. ratio between longest and shortest distance in sync move.
+
 enum class syncStat:byte { NOSYNC, MASTER, SLAVE, CANCELED };
 						// NOSYNC:	no synced move active
 						// MASTER:	Master stepper within a synced move ( works like a single stepper, but also times its slaves )
