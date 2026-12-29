@@ -67,6 +67,8 @@ Contains Methods to create pwm and tone outputs.
 
 | Version |  Release Date  | Description
 | ------- |  ------------  | -----------
+| 3.1.4 | 2026-12-30| 
+| | | Bugfix MoToSynStepper: There was an internal overflow when using high steps to go (thanks to [jsucur]( https://github.com/jsucur) )
 | 3.1.3 | 2026-11-18| 
 | | | Bugfix MoToStepper construktor: some varables weren't initialized, which is a problem if you create the instance with 'new' - Thanks to [jsucur](https://github.com/jsucur)
 | 3.1.2 | 2026-10-03| 
